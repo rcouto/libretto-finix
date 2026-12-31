@@ -5,6 +5,7 @@
 }:
 let
   inherit (inputs.nixpkgs-unstable) lib;
+  forTarget = pkgs: lib.optionalAttrs (pkgs.stdenv.hostPlatform.config == target.host);
   pkgs = import inputs.nixpkgs-unstable {
     localSystem = system;
     crossSystem = {
@@ -29,6 +30,24 @@ let
               };
             }
         );
+
+        # The startup plugin needs only filesystem tools. Use the same
+        # minimal util-linux as e2fsprogs for these, leaving the full
+        # login and lastlog outputs available to console login.
+        util-linux =
+          prev.util-linux
+          // forTarget prev {
+            inherit (prev.util-linuxMinimal) mount swap;
+          };
+        unixtools =
+          prev.unixtools
+          // forTarget prev {
+            fsck = prev.unixtools.fsck.override {
+              pkgs = prev // {
+                util-linux = prev.util-linuxMinimal;
+              };
+            };
+          };
 
         linux-pam = prev.linux-pam.overrideAttrs (old: {
           meta = old.meta // {

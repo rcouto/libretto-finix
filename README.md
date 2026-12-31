@@ -29,6 +29,11 @@ support. The linker wrapper also supplies the target glibc loader when
 Nixpkgs leaves its path empty for i586. The host package set keeps its
 usual platform settings.
 
+The startup plugin uses the mount, swap and filesystem check tools from
+`util-linuxMinimal`, already needed for ext4. This keeps SQLite out of early
+boot. The full console login configuration still selects PAM and the
+SQLite-backed last-login module. The startup build does not test login.
+
 In GitHub Actions, manually run **Libretto Finix** and select **Build
 and check the Pentium MMX startup programs**. The build job has a four-hour
 limit and reports elapsed time and disk usage in the log. It uses the public

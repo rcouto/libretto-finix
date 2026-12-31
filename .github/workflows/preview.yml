@@ -17,4 +17,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: rcouto/libretto-kernel/preview@560dfb92c1873cc3304a471ff4e1fb3d6fa4a3b4
+      - uses: rcouto/libretto-kernel/preview@9510bc83faa5bbe21352c4c6d07a58d6e43aacbf

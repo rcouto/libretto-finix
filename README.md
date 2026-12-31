@@ -7,7 +7,7 @@ preview for the Pentium MMX target. It does not build an image or update pins.
 ## Preview updates
 
 Run **Preview dependencies** in GitHub Actions. The manual workflow uses the
-[shared Libretto action](https://github.com/rcouto/libretto-kernel/tree/560dfb92c1873cc3304a471ff4e1fb3d6fa4a3b4/preview)
+[shared Libretto action](https://github.com/rcouto/libretto-kernel/tree/9510bc83faa5bbe21352c4c6d07a58d6e43aacbf/preview)
 at a pinned commit. It reports available input updates and published kernel
 candidates in the job summary. It has read-only access.
 

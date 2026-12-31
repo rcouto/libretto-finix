@@ -58,6 +58,12 @@ jobs:
           report=$(nix build --no-write-lock-file --no-link --print-out-paths \
             .#checks.x86_64-linux.finit)
           tee -a "$GITHUB_STEP_SUMMARY" < "$report"
+      - name: Measure temporary startup and Nix package exports
+        shell: bash
+        run: |
+          set -euo pipefail
+          roots=$(nix eval --offline --json .#checks.x86_64-linux.finit.exportRoots)
+          bash tests/measure.sh "$roots" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Record disk use
         if: always()
         run: df -B1 /nix/store

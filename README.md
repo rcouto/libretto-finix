@@ -39,6 +39,14 @@ and check the Pentium MMX startup programs**. The build job has a four-hour
 limit and reports elapsed time and disk usage in the log. It uses the public
 Nix cache and publishes no packages. The workflow never runs on a schedule.
 
+After the checks pass, the same runner measures two temporary exports.
+A compressed archive contains Finit, its plugin and their runtime store
+paths. A file-backed Nix cache contains these paths plus the i586 cross
+compiler and its dependencies. The job compares the exported path list,
+hashes, sizes and references to the local store and reports the extra
+space the compiler needs. This checks metadata only. Both exports are
+discarded. A separate import test is needed to establish package reuse.
+
 ## Preview updates
 
 Leave the build option off for a dependency preview. The workflow uses the

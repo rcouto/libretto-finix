@@ -16,6 +16,11 @@ in
 pkgs.runCommand "libretto-finit-check"
   {
     nativeBuildInputs = [ pkgs.binutils ];
+    passthru.exportRoots = {
+      compiler = cc.outPath;
+      finit = finit.outPath;
+      plugin = lib.removeSuffix "/lib/finit/plugins" pluginDir;
+    };
   }
   ''
     bash ${./check.sh} \

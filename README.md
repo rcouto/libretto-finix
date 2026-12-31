@@ -1,12 +1,42 @@
 # Libretto Finix
 
 This repository tracks [Finix](https://github.com/finix-community/finix)
-for the Toshiba Libretto 100CT. It currently provides a read-only dependency
-preview for the Pentium MMX target. It does not build an image or update pins.
+for the Toshiba Libretto 100CT. The Nix build targets a Pentium MMX
+from x86_64 Linux. It builds the Finit startup program selected by Finix
+and its early boot plugin. A complete operating system image is separate.
+
+## Build and check Finit
+
+Run these commands from this checkout with Nix flakes enabled.
+
+```sh
+nix build --dry-run .#finit
+nix build .#finit
+cat "$(nix build --no-link --print-out-paths .#checks.x86_64-linux.finit)"
+```
+
+The first build can take hours because Nix needs an i586 cross compiler
+and C library. The check inspects the compiler's default CPU features, the
+two 32-bit x86 binaries, the glibc loader and the plugin path embedded in Finit. It runs on
+the build host without executing the target binaries. A boot test is still
+needed to demonstrate that they work on a Pentium MMX.
+
+The test configuration selects one text console, mdevd and ext4 filesystem
+helpers. The disk name is an input to the Finix configuration only. No
+disk is accessed. The cross package set opts into i586 locally and declares
+Linux-PAM available for that platform so the login tools retain PAM
+support. The linker wrapper also supplies the target glibc loader when
+Nixpkgs leaves its path empty for i586. The host package set keeps its
+usual platform settings.
+
+In GitHub Actions, manually run **Libretto Finix** and select **Build
+and check the Pentium MMX startup programs**. The build job has a four-hour
+limit and reports elapsed time and disk usage in the log. It uses the public
+Nix cache and publishes no packages. The workflow never runs on a schedule.
 
 ## Preview updates
 
-Run **Preview dependencies** in GitHub Actions. The manual workflow uses the
+Leave the build option off for a dependency preview. The workflow uses the
 [shared Libretto action](https://github.com/rcouto/libretto-kernel/tree/9510bc83faa5bbe21352c4c6d07a58d6e43aacbf/preview)
 at a pinned commit. It reports available input updates and published kernel
 candidates in the job summary. It has read-only access.

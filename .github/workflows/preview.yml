@@ -1,11 +1,16 @@
 name: Libretto Finix
-run-name: ${{ inputs.finit_trial && 'Cross-build Finit and the Finix startup plugin' || 'Preview dependencies' }}
+run-name: ${{ inputs.publish && 'Build, test and publish to Cachix' || inputs.finit_trial && 'Cross-build Finit and the Finix startup plugin' || 'Preview dependencies' }}
 
 on:
   workflow_dispatch:
     inputs:
       finit_trial:
         description: Build and check the Pentium MMX startup programs
+        type: boolean
+        default: false
+
+      publish:
+        description: Build, test and publish to Cachix on main (includes the build above)
         type: boolean
         default: false
 
@@ -18,23 +23,22 @@ concurrency:
 
 jobs:
   preview:
-    if: ${{ !inputs.finit_trial }}
+    if: ${{ !inputs.finit_trial && !inputs.publish }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: rcouto/libretto-kernel/preview@9510bc83faa5bbe21352c4c6d07a58d6e43aacbf
 
   trial:
-    if: inputs.finit_trial
+    if: ${{ inputs.finit_trial && !inputs.publish }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           enable_kvm: false
@@ -43,7 +47,8 @@ jobs:
             system-features = big-parallel
             max-jobs = 1
             cores = 4
-      - name: Build the i586 compiler, Finit and the startup plugin
+      - &build
+        name: Build the i586 compiler, Finit and the startup plugin
         shell: bash
         run: |
           set -euo pipefail
@@ -51,19 +56,44 @@ jobs:
           start=$SECONDS
           nix build --no-write-lock-file --no-link .#finit
           printf 'Build including dependencies took %s seconds\n\n' "$((SECONDS-start))" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Check compiler defaults and inspect both target binaries
+      - &verify
+        name: Check compiler defaults and inspect both target binaries
         shell: bash
         run: |
           set -euo pipefail
           report=$(nix build --no-write-lock-file --no-link --print-out-paths \
             .#checks.x86_64-linux.finit)
           tee -a "$GITHUB_STEP_SUMMARY" < "$report"
-      - name: Measure temporary startup and Nix package exports
+      - &measure
+        name: Measure temporary startup and Nix package exports
         shell: bash
         run: |
           set -euo pipefail
           roots=$(nix eval --offline --json .#checks.x86_64-linux.finit.exportRoots)
           bash tests/measure.sh "$roots" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Record disk use
+      - &disk
+        name: Record disk use
         if: always()
         run: df -B1 /nix/store
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'rcouto/libretto-finix'
+    environment: cachix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - *checkout
+      - uses: rcouto/libretto-kernel/cache/setup@13e939671444d48b3b16cb6ced675441336dc3ef
+        id: cache
+        with:
+          public-key: ${{ vars.CACHIX_PUBLIC_KEY }}
+          token-configured: ${{ secrets.CACHIX_AUTH_TOKEN != '' }}
+      - *build
+      - *verify
+      - *measure
+      - uses: rcouto/libretto-kernel/cache/publish@13e939671444d48b3b16cb6ced675441336dc3ef
+        with:
+          name: ${{ steps.cache.outputs.name }}
+          public-key: ${{ vars.CACHIX_PUBLIC_KEY }}
+          auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - *disk
